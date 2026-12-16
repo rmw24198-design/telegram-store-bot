@@ -234,7 +234,15 @@ async def get_product_by_ref(ref: str) -> Optional[Dict[str, Any]]:
 async def get_bot_products(bot_key: str) -> List[Dict[str, Any]]:
     """Active subscription plans of ONE bot (product["bot_key"]), in product-number order."""
     products = [p for p in await get_active_products() if p.get("bot_key") == bot_key]
-    return sorted(products, key=lambda p: p["id"])
+    return sorted(products, key=lambda p: (p.get("position", p["id"]), p["id"]))
+
+
+async def restore_product(product_id: int) -> bool:
+    """Bring a /RemoveProduct-ed product back (same ID, keys, price). False = not found."""
+    db = await get_db()
+    result = await db.products.update_one(
+        {"id": product_id}, {"$set": {"is_active": True}, "$unset": {"removed_at": ""}})
+    return result.matched_count > 0
 
 
 async def set_product_bot(product_id: int, bot_key: str) -> bool:

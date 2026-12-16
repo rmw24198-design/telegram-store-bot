@@ -123,6 +123,7 @@ def main() -> None:
     application.add_handler(CommandHandler("addkeys", admin.addkeys_command, filters=private))
     application.add_handler(CommandHandler("addproduct", admin.addproduct_command, filters=private))
     application.add_handler(CommandHandler("setbot", admin.setbot_command, filters=private))
+    application.add_handler(CommandHandler("restoreproduct", admin.restoreproduct_command, filters=private))
     application.add_handler(CommandHandler("removeproduct", admin.removeproduct_command, filters=private))
     application.add_handler(CommandHandler("setprice", admin.setprice_command, filters=private))
     application.add_handler(CommandHandler("rename", admin.rename_command, filters=private))

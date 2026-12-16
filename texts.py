@@ -288,10 +288,13 @@ def payment_caption(order: dict, upi_id: str):
             f"!!{mono('PAYMENT DETAILS')}!!\n"
             "\n"
             f"💰{mono('PRICE')}: ₹{price}\n"
+            f"🏦 {mono('UPI ID')}: <code>{esc(upi_id)}</code>\n"
+            "\n"
             f"📌 {mono('AFTER COMPLETE PAYMENT')} → {mono('TAP')} “{mono('I HAVE PAID')}” → "
             f"{mono('SEND YOUR')} UTR ID/ transaction id {mono('THEN SEND PAYMENT SCREENSHOT')} ✅\n"
             "\n"
             f"{mono('YOUR ORDER WILL BE DELIVERED INSTANTLY')}\n"
+            f"🎁 {mono('LIFETIME ACCESS')}\n"
             f"🚫 {mono('NO EXTRA CHARGES')}"
         )
 
@@ -421,14 +424,11 @@ def delivered_messages(order: dict, source: str, reapproved: bool = False,
             f"🆔 Order ID: <code>{esc(order['order_code'])}</code>\n"
             f"📦 Product: <b>{esc(items[0].get('product_name'))}</b>\n"
             "\n"
-            "🔑 <b>Here is Your reward:</b>\n"
+            "🔑 <b>Here is Your reward 👇:</b>"
         )
-        outro1 = "\n\n<i>Tap the Link to copy it. Enjoy! 🎉</i>"
-        msgs = [f"{top}<code>{pieces[0]}</code>"]
-        for pc in pieces[1:]:
-            msgs.append(f"<code>{pc}</code>")
-        msgs[-1] += outro1
-        return msgs
+        # The reward itself comes in the NEXT message(s), exactly as the owner saved it
+        # (plain text - no code box, nothing added) so its emojis show as Premium emojis.
+        return [top] + [pc for pc in pieces if pc.strip()]
 
     # ── several products
     complete = all(it.get("key") for it in items)
@@ -588,6 +588,7 @@ def admin_help_text() -> str:
         "• <code>/Addproduct Plan Name | Price | Description | botkey</code> — add a plan (botkey: nawaab / tgtoyt)\n"
         "   Example: <code>/Addproduct Nawaab Save Restriction Bot — One Year | 999 | One Year | nawaab</code>\n"
         "• <code>/setbot PRODUCT_ID botkey</code> — move a plan under a bot\n"
+        "• <code>/restoreproduct PRODUCT_ID</code> — bring back a removed plan (same number, price, key)\n"
         "• <code>/addkeys PRODUCT_ID</code> — then send the key — text (long / blank lines OK), photo, video, file, audio… ONE message. The key is <b>unlimited</b>: any number of customers can buy it until you /RemoveProduct\n"
         "• <code>/RemoveProduct PRODUCT_ID</code> — remove a product (asks Yes/No)\n"
         "• <code>/Setprice PRODUCT_ID 99</code> — change price\n"
