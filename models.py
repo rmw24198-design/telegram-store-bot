@@ -231,8 +231,22 @@ async def get_product_by_ref(ref: str) -> Optional[Dict[str, Any]]:
     return await db.products.find_one({"code": ref.upper()}, _NO_OID)
 
 
+async def get_bot_products(bot_key: str) -> List[Dict[str, Any]]:
+    """Active subscription plans of ONE bot (product["bot_key"]), in product-number order."""
+    products = [p for p in await get_active_products() if p.get("bot_key") == bot_key]
+    return sorted(products, key=lambda p: p["id"])
+
+
+async def set_product_bot(product_id: int, bot_key: str) -> bool:
+    """Put a product under a bot (bot_key "" = no bot)."""
+    db = await get_db()
+    result = await db.products.update_one({"id": product_id}, {"$set": {"bot_key": bot_key}})
+    return result.matched_count > 0
+
+
 async def add_product(name: str, price: float, description: str = "",
-                      category_id: Optional[int] = None, at_top: bool = True) -> Dict[str, Any]:
+                      category_id: Optional[int] = None, at_top: bool = True,
+                      bot_key: str = "") -> Dict[str, Any]:
     """Create a product (auto-generated ID). at_top=True -> top of the list, False -> bottom."""
     db = await get_db()
     if category_id is None:
@@ -254,6 +268,7 @@ async def add_product(name: str, price: float, description: str = "",
             "id": product_id, "code": code, "position": position,
             "category_id": category_id, "name": name, "description": description,
             "price": price, "currency": "INR", "is_active": True, "created_at": _now(),
+            "bot_key": bot_key,
         }
         try:
             await db.products.insert_one(doc)

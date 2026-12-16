@@ -93,6 +93,10 @@ if not MONGODB_URI.startswith(("mongodb://", "mongodb+srv://")):
     print("ERROR: MONGODB_URI must start with 'mongodb://' or 'mongodb+srv://'.")
     sys.exit(1)
 
-MONGODB_DB: str = os.environ.get("MONGODB_DB", "telegram_store")
+# Own database name: this bot must NOT share data with the old Telegram Store bot
+MONGODB_DB: str = os.environ.get("MONGODB_DB", "nawaab_premium_bot")
+
+# $ price shown next to the ₹ price on the plan buttons:  ₹50 / 100 = $0.5
+USD_RATE: float = float(os.environ.get("USD_RATE", "100") or 100)
 
 print(f"INFO: Auto-verify {'ENABLED (BharatPe)' if AUTO_VERIFY_ENABLED else 'DISABLED (manual approval only)'}")

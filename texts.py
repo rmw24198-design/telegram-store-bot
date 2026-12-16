@@ -8,7 +8,7 @@ Every text is sent with parse_mode="HTML", so anything dynamic goes through esc(
 import html
 from datetime import datetime, timedelta, timezone
 
-from config import CURRENCY_SYMBOL, SUPPORT_USERNAME
+from config import CURRENCY_SYMBOL, SUPPORT_USERNAME, USD_RATE
 import plans as plans_mod
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -92,40 +92,83 @@ def auto_verify_line(order: dict) -> str:
 # ──/start ───────────────────────────────────────────────────────────────────
 
 def welcome_text() -> str:
+    """/start message: promotion + welcome + 'Available bots'."""
     return (
         "╭━🔵🔵🔵🔵🔵🔵🔵🔵━╮\n"
-        "✨ " + mb("WELCOME TO OUR STORE") + " ✨\n"
+        "💎 " + mb("WELCOME TO NAWAAB PREMIUM") + " 💎\n"
         "╰━🔵🔵🔵🔵🔵🔵🔵🔵━╯\n\n"
 
-        + mb("Your trusted destination for a smooth and convenient shopping experience.") + "\n\n"
+        + mb("Your one-stop shop for Premium Subscriptions of our Telegram bots.") + "\n\n"
 
-        + "🛍️ " + mb("EXPLORE OUR COLLECTION") + "\n"
-        + "💳 " + mb("SIMPLE & SECURE PAYMENTS") + "\n"
-        + "⚡ " + mb("QUICK ORDER PROCESSING") + "\n"
+        + "🚀 " + mb("UNLIMITED ACCESS & ADVANCED FEATURES") + "\n"
+        + "⚡ " + mb("INSTANT PREMIUM ACTIVATION") + "\n"
+        + "💳 " + mb("SIMPLE & SECURE UPI / QR PAYMENTS") + "\n"
         + "🤖 " + mb("Automatic Payment Process By Ai") + "\n"
         + "🤝 " + mb("DEDICATED CUSTOMER SUPPORT") + "\n\n"
 
         + "🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵\n\n"
 
-        + "📸 " + mb("CUSTOMER PROOFS") + " ⤵️\n"
-        + "✈️ " + "Channel Link Will be add Here.\n\n"
-
-        + "🎬 " + mb("DEMO PREVIEW") + " ⤵️\n"
-        + "✈️ " + "Channel Link Will be add Here.\n\n"
-
-        + "🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵\n\n"
-
-        + "💬 " + mb("NEED HELP?") + "\n"
-        + "✔️ " + mb("Contact our support team for Assistance.") + "\n\n"
+        + "🔥 " + mb("Want to buy a Premium Subscription?") + "\n"
+        + "👇 " + mb("Select your bot below") + "\n\n"
 
         + "🛟 " + mb("SUPPORT") + " : "
         + "✔️ " + esc(SUPPORT_USERNAME) + "\n\n"
 
-        + mb("Thank you for choosing us") + "💖!"
+        + mb("Thank you for choosing us") + "💖!\n\n"
+        + "<b>Available bots 👇:</b>"
     )
 
 
-NO_PRODUCTS_TEXT = "\n\n🛒 No products are available right now. Please check back soon 🔜!"
+def bot_screen_text(bot: dict) -> str:
+    """Details of one bot + 'Available Subscriptions'. Opened by the bot button or by the deep link."""
+    benefits = "\n".join(esc(line) for line in bot.get("benefits", []))
+    return (
+        f"{bot.get('emoji', '🤖')} <b>Bot name:</b> {esc(bot['name'])}\n"
+        f"🔗 <b>Bot username:</b> @{esc(bot['username'])}\n"
+        "📌 <b>Condition:</b> Buying a Premium Subscription\n"
+        "\n"
+        "<blockquote><b>✨ Why Go Premium?</b>\n"
+        f"{benefits}</blockquote>\n"
+        "\n"
+        "⚡ <b>Pay once, premium is activated instantly after verification.</b>\n"
+        "\n"
+        "<b>Available Subscriptions 👇:</b>"
+    )
+
+
+def plan_short_name(product: dict) -> str:
+    """'Nawaab Save Restriction Bot — One Week' -> 'One Week' (the part after the last ' — ')."""
+    name = str(product.get("name") or "")
+    return name.split(" \u2014 ")[-1].strip() or name
+
+
+def usd_text(price) -> str:
+    try:
+        return f"{float(price) / USD_RATE:g}"
+    except (TypeError, ValueError, ZeroDivisionError):
+        return "0"
+
+
+def plan_button_label(product: dict) -> str:
+    """₹50/$0.5 — One Week"""
+    return f"{money(product['price'])}/${usd_text(product['price'])} \u2014 {plan_short_name(product)}"
+
+
+ORDER_BOT_TEXT = (
+    "🤖 <b>Order Your Own Custom Bot</b>\n"
+    "\n"
+    "Want a Telegram bot made just for you? We build it for you 🛠\n"
+    "\n"
+    "<blockquote><b>Message our BusinessID and tell us:</b>\n"
+    "• 💡 What kind of bot you need\n"
+    "• ⚙️ The features you want\n"
+    "• 💰 Your budget</blockquote>\n"
+    "\n"
+    "📩 <b>Tap Contact BusinessID below to place your order 👇</b>"
+)
+
+
+NO_PRODUCTS_TEXT = "\n\n🛒 No subscriptions are available right now. Please check back soon 🔜!"
 
 
 # ── Payment page (caption under the QR image) ────────────────────────────────────────────────────────────────────────────
@@ -469,10 +512,8 @@ def help_text() -> str:
     return (
         "📖 <b>How to buy — step by step</b>\n"
         "\n"
-        "1️⃣ 🛍️ <b>Select the product</b> — send /start and tap the product you want (Single Buy).\n"
-        "   Want more? Tap <b>🛒 Buy Multiple Together</b> (or <b>➕ Add More Products</b> on the payment page), "
-        "choose Double / Triple / 5 Order Or All Select, tap the products (✅ = selected, ✖️ = not selected) "
-        "and press <b>Next ➡️</b>. Bundles get a <b>special price</b> 🎁\n"
+        "1️⃣ 💎 <b>Select your bot & plan</b> — send /start, tap your bot (e.g. Nawaab Save Restriction Bot) and choose "
+        "the subscription: One Week / One Month / Three Month.\n"
         "\n"
         "2️⃣ 💳 <b>Pay</b> — scan the QR code or copy the UPI ID shown on the payment page and pay the exact amount.\n"
         "\n"
@@ -490,7 +531,7 @@ def help_text() -> str:
         "      ✅ Approved → reward delivered\n"
         "      ❌ Rejected → order closed\n"
         "\n"
-        "8️⃣ 🎁 <b>Get your reward</b> — your order arrives in this chat. You can see it again anytime in <b>My Orders</b>.\n"
+        "8️⃣ 🎁 <b>Get your premium</b> — your subscription details arrive in this chat. You can see it again anytime in <b>My Orders</b>.\n"
         "\n"
         "🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵\n"
         "🆔 Every order has a unique <b>Order ID</b> Keep it for Support.\n"
@@ -504,11 +545,12 @@ def help_text() -> str:
 SUPPORT_MESSAGE = "Support message Here"
 
 # Bottom menu keyboard (the 4 buttons next to the message box)
-BTN_PRODUCTS = "🛍️ Products"
+BTN_PRODUCTS = "💎 Subscriptions"
+LEGACY_BTN_PRODUCTS = "🛍️ Products"      # keyboards sent by the old bot version
 BTN_ORDERS = "📦 My Orders"
 BTN_HELP = "❓ Help"
 BTN_SUPPORT = "💬 Support"
-MENU_BUTTONS = (BTN_PRODUCTS, BTN_ORDERS, BTN_HELP, BTN_SUPPORT)
+MENU_BUTTONS = (BTN_PRODUCTS, LEGACY_BTN_PRODUCTS, BTN_ORDERS, BTN_HELP, BTN_SUPPORT)
 
 MENU_READY_TEXT = "✅ <b>Menu ready!</b> Use the buttons below anytime 👇"
 
@@ -544,13 +586,15 @@ def admin_help_text() -> str:
         "• <code>/stats</code> — sales dashboard\n"
         "• <code>/sendkey ORDER_ID KEY</code> — send a key manually\n"
         "\n"
-        "<b>🛍️ Products</b>\n"
-        "• <code>/Addproduct Name | Price</code> — add a product (ID is auto-generated, it appears at the TOP of the list)\n"
-        "   Example: <code>/Addproduct King Mod — 3 Day | 450</code>\n"
+        "<b>💎 Subscriptions (products)</b>\n"
+        "• Plans 1-3 = Nawaab Save Restriction Bot (₹50 / ₹150 / ₹300), plans 4-6 = TG to YT Uploader Bot (₹50 / ₹150 / ₹300)\n"
+        "• <code>/Addproduct Plan Name | Price | Description | botkey</code> — add a plan (botkey: nawaab / tgtoyt)\n"
+        "   Example: <code>/Addproduct Nawaab Save Restriction Bot — One Year | 999 | One Year | nawaab</code>\n"
+        "• <code>/setbot PRODUCT_ID botkey</code> — move a plan under a bot\n"
         "• <code>/addkeys PRODUCT_ID</code> — then send the key — text (long / blank lines OK), photo, video, file, audio… ONE message. The key is <b>unlimited</b>: any number of customers can buy it until you /RemoveProduct\n"
         "• <code>/RemoveProduct PRODUCT_ID</code> — remove a product (asks Yes/No)\n"
         "• <code>/Setprice PRODUCT_ID 99</code> — change price\n"
-        "• <code>/Rename PRODUCT_ID New Name</code> — change name\n"
+        "• <code>/Rename PRODUCT_ID New Name</code> — change name (button label = text after the last ' — ')\n"
         "\n"
         "• <code>/Setallprice 399</code> — set the same price for ALL products\n"
         "• <code>/Fillproducts 64</code> — create the missing Product-NN products up to 64 (price 399)\n"

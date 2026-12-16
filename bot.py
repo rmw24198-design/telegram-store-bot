@@ -122,6 +122,7 @@ def main() -> None:
     application.add_handler(CommandHandler("sendkey", admin.sendkey_command, filters=private))
     application.add_handler(CommandHandler("addkeys", admin.addkeys_command, filters=private))
     application.add_handler(CommandHandler("addproduct", admin.addproduct_command, filters=private))
+    application.add_handler(CommandHandler("setbot", admin.setbot_command, filters=private))
     application.add_handler(CommandHandler("removeproduct", admin.removeproduct_command, filters=private))
     application.add_handler(CommandHandler("setprice", admin.setprice_command, filters=private))
     application.add_handler(CommandHandler("rename", admin.rename_command, filters=private))
@@ -146,6 +147,8 @@ def main() -> None:
     # Navigation (old Browse / platform / category buttons also open the product list)
     application.add_handler(CallbackQueryHandler(start.main_menu_callback,
                                                  pattern=r"^(menu_main|browse|platform_(android|ios)|cat_\d+)$"))
+    application.add_handler(CallbackQueryHandler(start.bot_callback, pattern=r"^bot_[a-z0-9]+$"))     # a bot's plans
+    application.add_handler(CallbackQueryHandler(start.orderbot_callback, pattern=r"^orderbot$"))    # Order a Bot
     application.add_handler(CallbackQueryHandler(start.support_callback, pattern=r"^support$"))
     application.add_handler(CallbackQueryHandler(start.howtobuy_callback, pattern=r"^howtobuy$"))
     application.add_handler(CallbackQueryHandler(start.noop_callback, pattern=r"^noop$"))

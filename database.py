@@ -91,8 +91,16 @@ async def _unique_code(coll, field: str, gen) -> str:
 
 async def seed_data() -> None:
     """
-    Insert the BGMI product catalog ONLY when the categories collection is
-    empty (first run). The catalog is one flat list (no Android / iOS split).
+    Insert the Premium Subscription catalog ONLY when the categories collection is empty (first run).
+
+        Product 1: Nawaab Save Restriction Bot - One Week   ₹50     (/addkeys 1)
+        Product 2: Nawaab Save Restriction Bot - One Month  ₹150    (/addkeys 2)
+        Product 3: Nawaab Save Restriction Bot - Three Month ₹300   (/addkeys 3)
+        Product 4: TG to YT Uploader Bot - One Week         ₹50     (/addkeys 4)
+        Product 5: TG to YT Uploader Bot - One Month        ₹150    (/addkeys 5)
+        Product 6: TG to YT Uploader Bot - Three Month      ₹300    (/addkeys 6)
+
+    Later you can change everything from the bot: /Rename, /Setprice, /Nupi, /Nqr ...
     """
     db = await get_db()
     if await db.categories.count_documents({}, limit=1) > 0:
@@ -102,43 +110,28 @@ async def seed_data() -> None:
 
     cat_id = await next_id("categories")
     await db.categories.insert_one({
-        "id": cat_id, "name": "🎯 Product",
-        "description": "Product Details",
-        "emoji": "🎯", "is_active": True, "created_at": now,
+        "id": cat_id, "name": "💎 Subscriptions",
+        "description": "Premium Subscriptions",
+        "emoji": "💎", "is_active": True, "created_at": now,
     })
 
-    # ─────────────────────────────────────────────────────────────────────
-    #  EDIT HERE: product names (1st line = Product 1, 2nd line = Product 2 ...)
-    #  Replace each "Product-NN Here" with your real name. Keep the quotes and the comma.
-    #  The number of lines = the number of products (add/remove lines as you like).
-    # ─────────────────────────────────────────────────────────────────────
-    DEFAULT_PRICE = 399.0
-
-    PRODUCT_NAMES = [
-    "books Collection",
-    "Your Product Name Here",            # 7
-    "Your Product Name Here",            # 8
-]
-
-    # Products whose price is different: {product number: price}
-    PRICE_OVERRIDES = {
-         1: 99.0,
-         2: 299.0,
-         6: 199.0,
-    }
-
-    catalog = [
-        (name.strip(), f"{name.strip()} Details Here", PRICE_OVERRIDES.get(i, DEFAULT_PRICE))
-        for i, name in enumerate(PRODUCT_NAMES, start=1)
-        if name and name.strip()
+    # (bot_key, bot name, [(plan name, price), ...])  - order = product numbers 1, 2, 3 ...
+    PLANS = [
+        ("nawaab", "Nawaab Save Restriction Bot",
+         [("One Week", 50.0), ("One Month", 150.0), ("Three Month", 300.0)]),
+        ("tgtoyt", "TG to YT Uploader Bot",
+         [("One Week", 50.0), ("One Month", 150.0), ("Three Month", 300.0)]),
     ]
-    if not catalog:
-        return
+    catalog = [
+        (bot_key, f"{bot_name} \u2014 {plan_name}", f"{plan_name} Premium Subscription for {bot_name}", price)
+        for bot_key, bot_name, plans in PLANS
+        for plan_name, price in plans
+    ]
 
     first_id = await next_id("products", len(catalog))
     docs = []
     used_codes = set()
-    for offset, (name, description, price) in enumerate(catalog):
+    for offset, (bot_key, name, description, price) in enumerate(catalog):
         code = gen_product_code()
         while code in used_codes:
             code = gen_product_code()
@@ -148,6 +141,7 @@ async def seed_data() -> None:
             "code": code,
             "position": first_id + offset,
             "category_id": cat_id,
+            "bot_key": bot_key,
             "name": name,
             "description": description,
             "price": price,

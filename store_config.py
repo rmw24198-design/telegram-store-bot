@@ -17,13 +17,61 @@ MEDIA RULES
 # ── Button links (main menu) ─────────────────────────────────────────────────
 PAYMENT_PROOF_URL = "https://t.me/TeamNawaab"
 ADMIN_CONTACT_URL = "https://t.me/NawaabContactBot"
+BUSINESS_ID_URL = "https://t.me/Nawaab_BusinessID"    # "Order a Bot" -> Contact BusinessID
+DEVELOPER_URL = "https://t.me/SmartBoy_ApnaMS"         # /start -> Contact Developer
+
+# Bots that sell a Premium Subscription (1st = first button on /start ...).
+#   key       = used in the deep link  https://t.me/Nawaab_PremiumBot?start=<key>  and in product["bot_key"]
+#   Products 1-3 belong to the first bot, 4-6 to the second (see database.py seed). Use /setbot to regroup.
+BOTS = [
+    {
+        "key": "nawaab",
+        "button": "Nawaab Save Restriction Bot",
+        "name": "Nawaab Save Restriction Bot",
+        "username": "Nawaab_SaveRestrictionBot",
+        "emoji": "🤖",
+        "benefits": [
+            "♾️ Unlimited Daily Downloads",
+            "📂 Support for 4GB+ File Sizes",
+            "⚡ Instant Processing (Zero Delay)",
+            "🖼 Customizable Thumbnails",
+            "📝 Personalized Captions",
+            "🛂 24/7 Priority Support",
+        ],
+    },
+    {
+        "key": "tgtoyt",
+        "button": "TG to YT Uploader Bot",
+        "name": "TG to YT Uploader Bot",
+        "username": "TGtoYT_UploaderBot",
+        "emoji": "📺",
+        "benefits": [
+            "♾️ Unlimited Uploads (Free plan: 1 video / 24 hours)",
+            "🔑 Upload to your own YouTube account",
+            "⚡ Fast Download & Upload",
+            "🔗 YouTube link sent right after the upload",
+            "👑 Premium Badge",
+            "🛂 24/7 Priority Support",
+        ],
+    },
+]
+
+# The old "Buy Multiple Together" cart makes no sense for subscriptions (code is kept, just hidden)
+ALLOW_MULTI_BUY = False
+
+
+def get_bot(key):
+    """Bot config of a key (case-insensitive) or None."""
+    key = (key or "").strip().lower()
+    for item in BOTS:
+        if item["key"] == key:
+            return item
+    return None
 
 # ── Sent FIRST when a user sends /start (or taps the bottom "Products" button) ─
 START_MEDIA = [
-    {"type": "photo", "url": "https://graph.org/file/e2da63735f5a0c0110538-2001962c850d6624c4.jpg"},
-    {"type": "photo", "url": "https://graph.org/file/7452a3a885ec515ab6699-9c485bc63d1ee591e4.jpg"},
-    {"type": "video", "url": "https://te.legra.ph/file/0aafe39b0013672d4de97-a3723e0287ee2a0a61.mp4"},
-    {"type": "video", "url": "https://te.legra.ph/file/d2de8ae7db0438d34926d-0e6e6dc9f637f9fcb2.mp4"},
+    {"type": "photo", "url": "PLACEHOLDER_START_PHOTO_URL"},
+    {"type": "video", "url": "PLACEHOLDER_START_VIDEO_URL"},
 ]
 
 # ── Sent FIRST when a user taps a product (before the "Are you sure?" screen) ─
@@ -40,8 +88,8 @@ PRODUCT_MEDIA_DEFAULT = [
 # Several images / videos per product are fine: just add more lines in its list.
 PRODUCT_MEDIA = {
     1: [
-        {"type": "photo", "url": "https://graph.org/file/e2da63735f5a0c0110538-2001962c850d6624c4.jpg"},
-        {"type": "video", "url": "https://te.legra.ph/file/532c903fc9d09e43d8646-ecb409484419b6a925.mp4"},
+        {"type": "photo", "url": "PLACEHOLDER_PRODUCT_1_PHOTO_URL_1"},
+        {"type": "video", "url": "PLACEHOLDER_PRODUCT_1_VIDEO_URL_1"},
     ],
     2: [
         {"type": "photo", "url": "PLACEHOLDER_PRODUCT_2_PHOTO_URL_1"},
