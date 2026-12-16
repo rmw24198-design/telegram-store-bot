@@ -84,13 +84,11 @@ async def order_detail_callback(update: Update, context: ContextTypes.DEFAULT_TY
     if status in ("DELIVERED", "APPROVED") and delivered and len(items) == 1:
         pieces = texts.key_chunks(delivered[0]["key"])
         text += (
-            "\n━━━━━━━━━━━━━━━━━━\n"
-            "🔑 <b>Here is Your reward:</b>\n"
-            f"<code>{pieces[0]}</code>\n"
             "━━━━━━━━━━━━━━━━━━\n"
-            "\n<i>Tap the link above to copy it.</i>"
+            "🔑 <b>Here is Your reward 👇:</b>"
         )
-        extra_chunks = [f"<code>{pc}</code>" for pc in pieces[1:]]
+        # the reward is sent as its own message(s), exactly as saved (Premium emojis stay)
+        extra_chunks = [pc for pc in pieces if pc.strip()]
     elif status in ("DELIVERED", "APPROVED") and delivered:
         lines = texts.items_lines(order, with_keys=True, only_with_keys=True)
         pending = len(items) - len(delivered)

@@ -478,6 +478,24 @@ async def addproduct_command(update: Update, context: ContextTypes.DEFAULT_TYPE)
         "(or /cancel).", parse_mode="HTML")
 
 
+async def restoreproduct_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """/restoreproduct PRODUCT_ID — bring back a product removed with /RemoveProduct."""
+    if not _is_admin(update):
+        await _deny(update)
+        return
+    args = context.args or []
+    if not args or not args[0].isdigit():
+        await update.message.reply_text(
+            "ℹ️ <b>Usage:</b> <code>/restoreproduct PRODUCT_NUMBER</code>\n"
+            "Example: <code>/restoreproduct 1</code> — brings back Nawaab Save Restriction Bot — One Week "
+            "(same number, price and key).", parse_mode="HTML")
+        return
+    if await models.restore_product(int(args[0])):
+        await update.message.reply_text(f"✅ Product {args[0]} is back in the store.")
+    else:
+        await update.message.reply_text("⚠️ Product not found.")
+
+
 async def setbot_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """/setbot PRODUCT_ID botkey — move a product under a bot (e.g. /setbot 7 nawaab)."""
     if not _is_admin(update):
