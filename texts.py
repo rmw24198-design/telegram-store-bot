@@ -288,13 +288,10 @@ def payment_caption(order: dict, upi_id: str):
             f"!!{mono('PAYMENT DETAILS')}!!\n"
             "\n"
             f"💰{mono('PRICE')}: ₹{price}\n"
-            f"🏦 {mono('UPI ID')}: <code>{esc(upi_id)}</code>\n"
-            "\n"
             f"📌 {mono('AFTER COMPLETE PAYMENT')} → {mono('TAP')} “{mono('I HAVE PAID')}” → "
             f"{mono('SEND YOUR')} UTR ID/ transaction id {mono('THEN SEND PAYMENT SCREENSHOT')} ✅\n"
             "\n"
             f"{mono('YOUR ORDER WILL BE DELIVERED INSTANTLY')}\n"
-            f"🎁 {mono('LIFETIME ACCESS')}\n"
             f"🚫 {mono('NO EXTRA CHARGES')}"
         )
 
