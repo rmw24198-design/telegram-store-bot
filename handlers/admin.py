@@ -13,6 +13,7 @@ import config
 import models
 import plans as plans_mod
 import qrtools
+import store_config
 import texts
 import verifier
 from config import ADMIN_CHAT_ID
@@ -442,9 +443,10 @@ async def addproduct_command(update: Update, context: ContextTypes.DEFAULT_TYPE)
     if not name:
         await update.message.reply_text(
             "ℹ️ <b>Usage:</b>\n"
-            "<code>/Addproduct Product Name | Price</code>\n"
+            "<code>/Addproduct Plan Name | Price | Description | botkey</code>\n"
             "\n<b>Example:</b>\n"
-            "<code>/Addproduct King Mod — 3 Day | 450</code>\n"
+            "<code>/Addproduct Nawaab Save Restriction Bot — One Year | 999 | One Year plan | nawaab</code>\n"
+            "Bot keys: " + ", ".join(b["key"] for b in store_config.BOTS) + "\n"
             "\nThe Product ID is generated automatically and the product is added at the <b>top</b> of the list.",
             parse_mode="HTML")
         return
@@ -453,13 +455,19 @@ async def addproduct_command(update: Update, context: ContextTypes.DEFAULT_TYPE)
         return
 
     description = parts[2] if len(parts) > 2 else ""
+    # optional 4th part: the bot it belongs to (nawaab / tgtoyt) -> it appears under that bot's plans
+    bot_key = (parts[3].strip().lower() if len(parts) > 3 else "")
+    if bot_key and not store_config.get_bot(bot_key):
+        await update.message.reply_text("⚠️ Unknown bot key. Use: " +
+                                        ", ".join(b["key"] for b in store_config.BOTS))
+        return
     if len(parts) > 1 and parts[1]:
         price = _parse_price(parts[1])
         if price is None:
             await update.message.reply_text("⚠️ Invalid price. Example: <code>/Addproduct Name | 99</code>",
                                             parse_mode="HTML")
             return
-        await _create_product(update, name, price, description)
+        await _create_product(update, name, price, description, bot_key)
         return
 
     # no price given -> ask for it
@@ -470,8 +478,29 @@ async def addproduct_command(update: Update, context: ContextTypes.DEFAULT_TYPE)
         "(or /cancel).", parse_mode="HTML")
 
 
-async def _create_product(update: Update, name: str, price: float, description: str) -> None:
-    product = await models.add_product(name, price, description)
+async def setbot_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """/setbot PRODUCT_ID botkey — move a product under a bot (e.g. /setbot 7 nawaab)."""
+    if not _is_admin(update):
+        await _deny(update)
+        return
+    args = context.args or []
+    bot = store_config.get_bot(args[1]) if len(args) > 1 else None
+    if len(args) < 2 or not bot or not args[0].isdigit():
+        await update.message.reply_text(
+            "ℹ️ <b>Usage:</b> <code>/setbot PRODUCT_NUMBER botkey</code>\n"
+            "Bot keys: " + ", ".join(f"<code>{b['key']}</code>" for b in store_config.BOTS),
+            parse_mode="HTML")
+        return
+    if await models.set_product_bot(int(args[0]), bot["key"]):
+        await update.message.reply_text(f"✅ Product {args[0]} now belongs to <b>{texts.esc(bot['name'])}</b>.",
+                                        parse_mode="HTML")
+    else:
+        await update.message.reply_text("⚠️ Product not found.")
+
+
+async def _create_product(update: Update, name: str, price: float, description: str,
+                          bot_key: str = "") -> None:
+    product = await models.add_product(name, price, description, bot_key=bot_key)
     await update.message.reply_text(
         "✅ <b>Product added!</b>\n"
         "\n"

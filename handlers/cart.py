@@ -10,6 +10,7 @@ from telegram.ext import ContextTypes
 import models
 import plans as plans_mod
 import qrtools
+import store_config
 import texts
 from config import BOT_NAME
 from handlers import start
@@ -36,7 +37,7 @@ async def show_payment_page(update: Update, context: ContextTypes.DEFAULT_TYPE,
     upi_id = await models.get_upi_id()   # runtime setting (/Nupi)
     caption, extra_lines = texts.payment_caption(order, upi_id)
     rows = [[btn("✅ I Have Paid", f"paid_{order['order_code']}")]]
-    if len(products) == 1:       # single buy: the customer may still add more products
+    if len(products) == 1 and store_config.ALLOW_MULTI_BUY:   # hidden for subscriptions
         rows.append([btn("➕ Add More Products", f"addmore_{order['order_code']}")])
     rows.append([btn("❌ Cancel", f"cancel_{order['order_code']}")])
     markup = InlineKeyboardMarkup(rows)

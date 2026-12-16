@@ -314,16 +314,18 @@ async def remove_no_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
 
 def _confirm_content(product: dict):
     text = (
-        "🛍️ <b>Are you sure to Buy this Product?</b>\n"
+        "💎 <b>Are you sure to Buy this Subscription?</b>\n"
         "\n"
         f"Product Name: <b>{texts.esc(product['name'])}</b>\n"
         f"Product ID: <code>{texts.esc(product.get('code') or product['id'])}</code>\n"
         f"💰 Price: <b>{texts.money(product['price'])}</b>"
     )
+    # Back goes to the plan list of the same bot (or home for a product without a bot)
+    back = f"bot_{product['bot_key']}" if product.get("bot_key") else "cph"
     markup = InlineKeyboardMarkup([
         [btn("🏷️ Apply Coupon", f"cpa_{product['id']}", "primary")],
         [btn("Next ➡️", f"cpx_{product['id']}", "success")],
-        [btn("🔙 Back", "cph", "danger")],
+        [btn("🔙 Back", back, "danger")],
     ])
     return text, markup
 

@@ -35,25 +35,83 @@ def product_emoji(product: dict, in_stock: bool) -> str:
 
 
 async def build_main_keyboard() -> InlineKeyboardMarkup:
-    """
-    ALL products (blue, tap = Single Buy) + 🛒 Buy Multiple Together (green)
-    + My Orders / Support (blue) + Payment Proof / How to Buy (blue) + Admin (red).
-    """
-    products = await models.get_active_products()
-    stock = await models.get_stock_counts()
+    """/start buttons: the bots that sell a subscription + Order a Bot + Contact Developer."""
+    rows = []
+    for index, bot in enumerate(store_config.BOTS):
+        rows.append([btn(f"{bot.get('emoji', '🤖')} {bot['button']}", f"bot_{bot['key']}",
+                         "success" if index == 0 else "primary")])
+    rows.append([btn("🛠 Order a Bot", "orderbot", "primary")])
+    rows.append([url_btn("👨‍💻 Contact Developer", store_config.DEVELOPER_URL, "danger")])
+    return InlineKeyboardMarkup(rows)
 
+
+async def build_bot_keyboard(bot: dict) -> InlineKeyboardMarkup:
+    """Subscription plans of ONE bot:  ₹50/$0.5 — One Week ... + Back to Home."""
+    products = await models.get_bot_products(bot["key"])
+    stock = await models.get_stock_counts()
     rows = []
     for p in products[:MAX_PRODUCT_BUTTONS]:
         in_stock = stock.get(p["id"], 0) > 0
-        label = f"{product_emoji(p, in_stock)} {p['name']} — {CURRENCY_SYMBOL}{texts.fmt_price(p['price'])}"
-        rows.append([btn(label, f"prod_{p['id']}" if in_stock else "noop", "primary")])
-
-    rows.append([btn("🛒 Buy Multiple Together", "multi", "success")])
-    rows.append([btn("📦 My Orders", "myorders", "primary"), btn("💬 Support", "support", "primary")])
-    rows.append([url_btn("📸 Payment Proof", store_config.PAYMENT_PROOF_URL, "primary"),
-                 btn("❓ How to Buy", "howtobuy", "primary")])
-    rows.append([url_btn("👑 Admin", store_config.ADMIN_CONTACT_URL, "danger")])
+        icon = "💎" if in_stock else emoji_config.placeholder_of(emoji_config.OUT_OF_STOCK_EMOJI, "🔴")
+        rows.append([btn(f"{icon} {texts.plan_button_label(p)}",
+                         f"prod_{p['id']}" if in_stock else "noop", "success" if in_stock else "danger")])
+    rows.append([btn("🔙 Back to Home", "menu_main", "danger")])
     return InlineKeyboardMarkup(rows)
+
+
+async def bot_screen_content(bot: dict):
+    text = texts.bot_screen_text(bot)
+    if not await models.get_bot_products(bot["key"]):
+        text += texts.NO_PRODUCTS_TEXT
+    return text, await build_bot_keyboard(bot)
+
+
+async def send_bot_screen(bot_api, chat_id: int, bot: dict) -> None:
+    """The cart of one bot as a NEW message (deep link /start <key>, Back from the plan screen)."""
+    text, markup = await bot_screen_content(bot)
+    await bot_api.send_message(chat_id, text, parse_mode="HTML", reply_markup=markup,
+                               disable_web_page_preview=True)
+
+
+async def bot_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """`bot_{key}` — a bot button: details + Available Subscriptions."""
+    query = update.callback_query
+    bot = store_config.get_bot(query.data.split("_", 1)[1])
+    if not bot:
+        await query.answer("This option is no longer available.", show_alert=True)
+        return
+    await query.answer()
+    text, markup = await bot_screen_content(bot)
+    try:
+        await query.edit_message_text(text, parse_mode="HTML", reply_markup=markup,
+                                      disable_web_page_preview=True)
+    except TelegramError:
+        # photo message (payment page / media) or unchanged -> send a fresh screen
+        try:
+            await query.message.delete()
+        except TelegramError:
+            pass
+        await context.bot.send_message(query.message.chat_id, text, parse_mode="HTML",
+                                       reply_markup=markup, disable_web_page_preview=True)
+
+
+async def orderbot_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """`orderbot` — Order a Bot: message + Contact BusinessID."""
+    query = update.callback_query
+    await query.answer()
+    markup = InlineKeyboardMarkup([
+        [url_btn("💼 Contact BusinessID", store_config.BUSINESS_ID_URL, "success")],
+        [btn("🔙 Back to Home", "menu_main", "danger")],
+    ])
+    try:
+        await query.edit_message_text(texts.ORDER_BOT_TEXT, parse_mode="HTML", reply_markup=markup)
+    except TelegramError:
+        try:
+            await query.message.delete()
+        except TelegramError:
+            pass
+        await context.bot.send_message(query.message.chat_id, texts.ORDER_BOT_TEXT,
+                                       parse_mode="HTML", reply_markup=markup)
 
 
 # ── Buy Multiple Together: choose Double / Triple / 5 Order / All Select ────
@@ -111,14 +169,11 @@ async def multi_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
 
 async def _menu_text() -> str:
-    text = texts.welcome_text()
-    if not await models.get_active_products():
-        text += texts.NO_PRODUCTS_TEXT
-    return text
+    return texts.welcome_text()
 
 
 async def send_welcome(bot, chat_id: int) -> None:
-    """Send the welcome text + all products. Used by /start, Cancel and Back."""
+    """Send the welcome text + the bot buttons. Used by /start, Cancel and Back."""
     await bot.send_message(
         chat_id=chat_id,
         text=await _menu_text(),
@@ -148,6 +203,12 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
                 update.effective_chat.id, texts.MENU_READY_TEXT, parse_mode="HTML",
                 reply_markup=build_reply_keyboard(),
             )
+    # Deep link  t.me/Nawaab_PremiumBot?start=nawaab  -> the cart of that bot opens directly
+    args = getattr(context, "args", None) or []
+    linked_bot = store_config.get_bot(args[0]) if args else None
+    if linked_bot:
+        await send_bot_screen(context.bot, update.effective_chat.id, linked_bot)
+        return
     await send_welcome(context.bot, update.effective_chat.id)
 
 
@@ -155,7 +216,7 @@ async def menu_button_router(update: Update, context: ContextTypes.DEFAULT_TYPE)
     """Taps on the bottom keyboard run the matching command."""
     from handlers import orders   # local import (avoids a circular import)
     label = (update.message.text or "").strip()
-    if label == texts.BTN_PRODUCTS:
+    if label in (texts.BTN_PRODUCTS, texts.LEGACY_BTN_PRODUCTS):
         await start_command(update, context)
     elif label == texts.BTN_ORDERS:
         await orders.my_orders_command(update, context)
@@ -199,7 +260,7 @@ async def support_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.effective_message.reply_text(
         texts.help_text(), parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup([[btn("🛒 Browse Products", "menu_main")]]),
+        reply_markup=InlineKeyboardMarkup([[btn("💎 Browse Subscriptions", "menu_main", "success")]]),
     )
 
 
@@ -210,7 +271,7 @@ async def howtobuy_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
 
 async def noop_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    await update.callback_query.answer("⚠️ This product is out of stock right now.", show_alert=True)
+    await update.callback_query.answer("⚠️ This plan is not available right now. Please contact support.", show_alert=True)
 
 
 async def expired_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
